@@ -1,19 +1,75 @@
 {
   "$schema": "https://opencode.ai/config.json",
-  "instructions": [".factory/RULES.md", ".factory/CODEBASE_MAP.md"],
+  "instructions": [
+    ".factory/RULES.md",
+    ".factory/CODEBASE_MAP.md",
+    ".factory/UI_RULES.md"
+  ],
   "permissions": [
-    { "action": "*", "resource": "*", "effect": "allow" },
-    { "action": "question", "resource": "*", "effect": "deny" },
-    { "action": "webfetch", "resource": "*", "effect": "deny" },
-    { "action": "websearch", "resource": "*", "effect": "deny" },
-    { "action": "external_directory", "resource": "*", "effect": "deny" },
-    { "action": "shell", "resource": "git commit *", "effect": "deny" },
-    { "action": "shell", "resource": "git push *", "effect": "deny" },
-    { "action": "shell", "resource": "git reset *", "effect": "deny" },
-    { "action": "shell", "resource": "git checkout *", "effect": "deny" },
-    { "action": "shell", "resource": "git switch *", "effect": "deny" },
-    { "action": "shell", "resource": "git stash *", "effect": "deny" },
-    { "action": "shell", "resource": "git rebase *", "effect": "deny" },
-    { "action": "shell", "resource": "sudo *", "effect": "deny" }
+    {
+      "action": "*",
+      "resource": "*",
+      "effect": "allow"
+    },
+    {
+      "action": "question",
+      "resource": "*",
+      "effect": "deny"
+    },
+    {
+      "action": "webfetch",
+      "resource": "*",
+      "effect": "deny"
+    },
+    {
+      "action": "websearch",
+      "resource": "*",
+      "effect": "deny"
+    },
+    {
+      "action": "external_directory",
+      "resource": "*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "git commit *",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "git push *",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "git reset *",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "git checkout *",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "git switch *",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "git stash *",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "git rebase *",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "sudo *",
+      "effect": "deny"
+    }
   ]
 }

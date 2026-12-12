@@ -111,3 +111,18 @@ def test_gate_blocks_on_a_type_check_or_build_that_was_clean_at_baseline(tmp_pat
     assert run_gate(cfg, tmp_path, 30, {"exit_code": 0, "typecheck_ok": False}).gate_passed is True
     # The baseline run itself records the state without blocking.
     assert run_gate(cfg, tmp_path, 30, None).gate_passed is True
+
+
+def test_ui_rules_are_found_generically_and_written_for_agents(tmp_path: Path) -> None:
+    from orchestrator.uirules import write_ui_rules
+    pkg = tmp_path / "apps" / "web" / "node_modules" / "@acme" / "kit"
+    (pkg / "agents" / "components").mkdir(parents=True)
+    (pkg / "llms.txt").write_text("- Components cannot be restyled; never pass className.\n")
+    (pkg / "agents" / "rules.md").write_text("# rules\n- Everything inside KitProvider.\n")
+    (pkg / "agents" / "components" / "button.md").write_text("button docs")
+    (tmp_path / "node_modules" / "plain").mkdir(parents=True)  # no llms.txt: ignored
+    out = write_ui_rules(tmp_path)
+    assert out is not None and out.name == "UI_RULES.md"
+    text = out.read_text()
+    assert "never pass className" in text and "KitProvider" in text and "Components with docs (1): button" in text
+    assert write_ui_rules(tmp_path / "empty") is None

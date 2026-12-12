@@ -9,10 +9,11 @@ These are company standards. The planner designs with them, the coder follows th
 ## 1. UI: the company component library (required)
 
 Every screen in the app uses the company React component library, and new screens must too.
-- Its rules for agents ship INSIDE the installed package: find them with
-  `ls node_modules/*/*/agents/llms.txt node_modules/*/agents/llms.txt 2>/dev/null` (also `llms-full.txt` next to it;
-  in a pnpm workspace also check `apps/*/node_modules/...`). READ llms.txt fully before writing or changing any screen,
-  and follow it exactly. `.factory/UI_RULES.md` may already contain a copy.
+- Its rules for agents ship INSIDE the installed package and the factory copies the essentials into
+  `.factory/UI_RULES.md` (loaded for you). READ it fully before writing or changing any screen, and follow it exactly.
+  In the package (find it with `ls node_modules/*/*/llms.txt apps/*/node_modules/*/*/llms.txt 2>/dev/null`):
+  `llms.txt` (rules + index), `agents/rules.md`, `agents/components/<name>.md` (read the file for EVERY component you
+  use), and `llms-full.txt` (very large: grep it, never read it whole).
 - Use its components for every new element (buttons, inputs, forms, tables, dialogs, layout). Copy how existing
   screens import and compose them (import paths, providers, form and table patterns).
 - Its components **must not be restyled**: no overriding classes, inline styles, wrapper CSS or hardcoded colours on

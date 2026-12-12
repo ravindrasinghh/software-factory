@@ -23,6 +23,7 @@ from .reporter import STAGES, Run, StatusTicker
 from .deploy import deploy_and_smoke, plan_deploy
 from .floor import FactoryFloor, FloorTicker
 from .handin import factory_md_section, update_factory_md, write_factory_logs
+from .uirules import write_ui_rules
 from .runner import run_agent
 from .tickets import JiraAdapter, TicketReporter
 
@@ -197,6 +198,7 @@ class Factory:
         if not (target / "opencode.json").exists():
             shutil.copy2(TEMPLATE_DIR / "opencode.json", target / "opencode.json")
         self._configure_provider(target / "opencode.json")
+        self._ensure_instructions(target / "opencode.json")
         self._harden_permissions(target / "opencode.json")
         # Drop-in company skills pack - each subfolder is a skill.
         pack = [p for p in SKILLS_PACK_DIR.iterdir() if p.is_dir()] if SKILLS_PACK_DIR.exists() else []
@@ -233,6 +235,17 @@ class Factory:
             "settings": {"baseURL": self.s.base_url},
             "models": {self.s.model_id: {"name": self.s.model_id}},
         }
+        path.write_text(json.dumps(conf, indent=2))
+
+    def _ensure_instructions(self, path: Path) -> None:
+        """An opencode.json left from an earlier run must still load every instruction file the template lists."""
+        try:
+            conf = json.loads(path.read_text())
+            wanted = json.loads((TEMPLATE_DIR / "opencode.json").read_text()).get("instructions", [])
+        except (OSError, json.JSONDecodeError):
+            return
+        have = conf.setdefault("instructions", [])
+        have.extend(i for i in wanted if i not in have)
         path.write_text(json.dumps(conf, indent=2))
 
     def _harden_permissions(self, path: Path) -> None:
@@ -280,6 +293,9 @@ class Factory:
             setup = run_cmd(self.cfg["setup_cmd"], self.repo, self.s.setup_timeout)
             (self.run.dir / "setup.log").write_text(setup.output)
             self.run.event("setup", stage="baseline", message=f"exit={setup.exit_code} in {setup.seconds}s")
+        ui_rules = write_ui_rules(self.repo)  # after install: the UI library's agent rules, for every agent
+        if ui_rules:
+            self.run.event("setup", stage="baseline", message=f"UI library rules written to {ui_rules.name}")
         result = self.gate("baseline")
         if result.exit_code != 0 and not result.counts_found:
             # The test command could not even run: let the explorer repair the commands once.
