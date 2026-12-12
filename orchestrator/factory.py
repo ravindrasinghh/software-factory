@@ -14,6 +14,7 @@ import sys
 import traceback
 from datetime import datetime
 from pathlib import Path
+from typing import Any
 
 from . import gitops
 from .config import FACTORY_HOME, RUNS_DIR, SKILLS_PACK_DIR, TEMPLATE_DIR, Settings, load_settings
@@ -659,6 +660,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--ticket", metavar="KEY", help="build a Jira ticket (feature = its title + description)")
     ap.add_argument("--github", metavar="OWNER/REPO",
                     help="clone this (private) GitHub repo, work on FACTORY_TARGET_BRANCH (default main) and push")
+    ap.add_argument("--issue", metavar="N", help="with --github: build GitHub issue N (feature = its title + body)")
     args = ap.parse_args(argv)
     settings = load_settings()
     RUNS_DIR.mkdir(exist_ok=True)
@@ -675,8 +677,16 @@ def main(argv: list[str] | None = None) -> int:
         print(f"cloning {repo_url} ({target_branch}) into {dest}", flush=True)
         gitops.clone_or_update(repo_url, dest, target_branch, gitops.github_token())
         args.repo = dest
-    adapter = None
-    if args.ticket:
+    adapter: Any = None
+    if args.issue:
+        if not args.github:
+            ap.error("--issue needs --github OWNER/REPO")
+        from .github_issues import GitHubIssuesAdapter
+        adapter = GitHubIssuesAdapter.from_env(args.github)
+        issue = adapter.get(args.issue)
+        args.feature, args.ticket = issue.as_feature(), issue.key
+        issue_url = issue.url
+    elif args.ticket:
         adapter = JiraAdapter.from_env()
         if adapter is None:
             ap.error("--ticket needs JIRA_BASE_URL, JIRA_EMAIL, JIRA_API_TOKEN, JIRA_PROJECT in .env")
@@ -698,12 +708,20 @@ def main(argv: list[str] | None = None) -> int:
             run.state.update(target_branch=target_branch, repo_url=repo_url.removesuffix(".git"))
             run.save()
         if args.ticket and adapter:
-            run.state["ticket"] = {"system": adapter.system, "key": args.ticket,
-                                   "url": f"{adapter.base}/browse/{args.ticket}"}
+            url = issue_url if args.issue else f"{adapter.base}/browse/{args.ticket}"
+            run.state["ticket"] = {"system": adapter.system, "key": args.ticket, "url": url}
+            if args.issue:
+                run.state["ticket"]["repo"] = args.github
             run.save()
     factory = Factory(run, settings)
     ticket = run.state.get("ticket")
-    if ticket and (adapter or (adapter := JiraAdapter.from_env())):
+    if ticket and adapter is None:  # resume: rebuild the tracker from the saved ticket
+        if ticket.get("system") == "github":
+            from .github_issues import GitHubIssuesAdapter
+            adapter = GitHubIssuesAdapter.from_env(ticket["repo"])
+        else:
+            adapter = JiraAdapter.from_env()
+    if ticket and adapter is not None:
         factory.ticket = TicketReporter(adapter, ticket["key"], run)
     return factory.execute()
 
