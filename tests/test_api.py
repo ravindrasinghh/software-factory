@@ -226,3 +226,16 @@ def test_post_run_with_ticket_spawns_ticket_mode(env, monkeypatch):
     assert r.status_code == 201, r.text
     assert "--ticket" in calls[0] and "KAN-7" in calls[0] and "--feature" not in calls[0]
     assert c.post("/api/runs", json={"repo": str(env["repo"]), "ticket": "not a key"}).status_code == 400
+
+
+def test_post_run_with_github_repo_clones_and_opens_trackers(env, monkeypatch):
+    calls = []
+    monkeypatch.setattr(subprocess, "Popen", lambda cmd, **kw: calls.append(cmd))
+    c = env["client"]
+    r = c.post("/api/runs", json={"repo": "https://github.com/acme/shop.git", "feature": "Add search to tasks",
+                                  "create_issue": True, "create_jira": True})
+    assert r.status_code == 201, r.text
+    cmd = calls[0]
+    assert cmd[cmd.index("--github") + 1] == "acme/shop" and "--repo" not in cmd
+    assert "--create-issue" in cmd and "--create-jira" in cmd
+    assert c.post("/api/runs", json={"repo": "not a repo!", "feature": "x" * 20}).status_code == 400

@@ -132,3 +132,18 @@ def test_watch_builds_each_new_issue_once_and_waits_while_busy(gh: FakeGitHub, t
     gh.issues[4] = {**gh.issues[1], "number": 4, "title": "Another"}
     gi.watch("acme/app", every=0, since_now=False, once=True, build=built.append)
     assert len(built) == 1  # waited: a run on the same repo is still going
+
+
+def test_create_opens_an_in_progress_issue_the_watcher_skips(gh: FakeGitHub) -> None:
+    def create(self, method, path, body=None):  # the fake server answers create via a direct state change
+        number = max(gh.issues) + 1
+        gh.issues[number] = {"number": number, "title": body["title"], "body": body["body"], "state": "open",
+                             "labels": [{"name": x} for x in body["labels"]], "html_url": f"https://x/{number}",
+                             "created_at": "2026-12-12T12:00:00Z"}
+        return gh.issues[number]
+    a = _adapter(gh)
+    original = a._call
+    a._call = lambda method, path, body=None: create(a, method, path, body) if method == "POST" and path.endswith("/issues") else original(method, path, body)  # type: ignore[method-assign]
+    t = a.create("Add export", "Export tasks as CSV")
+    assert t.key == "#4" and t.title == "Add export"
+    assert all(x.key != "#4" for x in a.ready())  # labelled in-progress: never picked up twice

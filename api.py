@@ -24,6 +24,8 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from orchestrator import gitops
+
 HOME = Path(__file__).resolve().parent
 DIST = HOME / "ui" / "dist"
 
@@ -177,6 +179,8 @@ def summarize(run_id: str, s: dict[str, Any]) -> dict[str, Any]:
         "pushed_to": s.get("pushed_to"),
         "ticket": ({"key": str(t.get("key", "")), "url": str(t.get("url", "")), "system": str(t.get("system", ""))}
                    if isinstance(t := s.get("ticket"), dict) else None),
+        "tickets": [{"key": str(x.get("key", "")), "url": str(x.get("url", "")), "system": str(x.get("system", ""))}
+                    for x in (s.get("tickets") or []) if isinstance(x, dict)],
         "started_at": str(s.get("started_at") or ""),
         "finished_at": s.get("finished_at"),
         "elapsed_s": round((end - start).total_seconds(), 1) if start else 0.0,
@@ -363,9 +367,11 @@ async def stream_run(request: Request, run_dir: Path, after: int) -> AsyncIterat
 
 # ---------------------------------------------------------------- app
 class NewRun(BaseModel):
-    repo: str
-    feature: str = ""
-    ticket: str = ""  # Jira issue key, e.g. KAN-7: the factory reads the feature from the ticket
+    repo: str              # a GitHub repo (https://github.com/owner/repo.git or owner/repo) or a local path
+    feature: str = ""      # the prompt / problem statement
+    ticket: str = ""       # optional existing Jira key, e.g. KAN-7: the factory reads the feature from it
+    create_issue: bool = False  # open a GitHub issue that tracks the run
+    create_jira: bool = False   # open a Jira ticket that tracks the run
 
 
 class SPAStaticFiles(StaticFiles):
@@ -395,8 +401,15 @@ def create_app(dist: Path = DIST) -> FastAPI:
 
     @app.post("/api/runs", status_code=201)
     def start_run(body: NewRun) -> dict[str, str]:
-        repo = Path(body.repo).expanduser()
-        if not body.repo.strip() or not repo.is_dir():
+        raw = body.repo.strip()
+        github = None
+        if raw and not raw.startswith(("/", "~", ".")):
+            try:  # a GitHub repo: the factory clones it (token from .env) and pushes to main
+                github = gitops.github_url(raw).removesuffix(".git").removeprefix("https://github.com/")
+            except ValueError:
+                raise HTTPException(400, "repo must be a GitHub URL, owner/repo, or a local path") from None
+        repo = Path(raw).expanduser()
+        if github is None and (not raw or not repo.is_dir()):
             raise HTTPException(400, "repo is not a directory")
         ticket = body.ticket.strip().upper()
         if ticket and not re.fullmatch(r"[A-Z][A-Z0-9_]+-\d+", ticket):
@@ -407,8 +420,11 @@ def create_app(dist: Path = DIST) -> FastAPI:
         root.mkdir(parents=True, exist_ok=True)
         run_id = datetime.now().strftime("%Y%m%d-%H%M%S")
         cmd = (["caffeinate", "-i"] if shutil.which("caffeinate") else []) + [
-            sys.executable, "-m", "orchestrator.factory", "--repo", str(repo.resolve()),
-            *(["--ticket", ticket] if ticket else ["--feature", body.feature.strip()]), "--run-id", run_id]
+            sys.executable, "-m", "orchestrator.factory",
+            *(["--github", github] if github else ["--repo", str(repo.resolve())]),
+            *(["--ticket", ticket] if ticket else ["--feature", body.feature.strip()]),
+            *(["--create-issue"] if body.create_issue and github else []),
+            *(["--create-jira"] if body.create_jira else []), "--run-id", run_id]
         with open(root / f"{run_id}.console.log", "w") as log:
             subprocess.Popen(cmd, cwd=HOME, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT,
                              start_new_session=True, env=dict(os.environ))

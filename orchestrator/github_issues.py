@@ -83,6 +83,12 @@ class GitHubIssuesAdapter:
             out.append(self._ticket(issue))
         return out
 
+    def create(self, title: str, body: str, labels: list[str] | None = None) -> Ticket:
+        """Open a tracking issue for a run; it is labelled in-progress at once so the issue watcher skips it."""
+        issue = self._call("POST", f"/repos/{self.repo}/issues",
+                           {"title": title[:250], "body": body or title, "labels": labels or [IN_PROGRESS]})
+        return self._ticket(issue)
+
     def get(self, key: str) -> Ticket:
         return self._ticket(self._call("GET", f"/repos/{self.repo}/issues/{self.number(key)}"))
 

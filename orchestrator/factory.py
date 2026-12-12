@@ -25,7 +25,7 @@ from .floor import FactoryFloor, FloorTicker
 from .handin import factory_md_section, update_factory_md, write_factory_logs
 from .uirules import write_ui_rules
 from .runner import run_agent
-from .tickets import JiraAdapter, TicketReporter
+from .tickets import JiraAdapter, MultiReporter, TicketReporter, ticket_title
 
 
 TEST_PATH = re.compile(r"(^|/)(tests?|spec|__tests__)/|test|spec|conftest|fixtures", re.I)
@@ -47,7 +47,7 @@ class Factory:
         self.s = settings
         self.repo = Path(run.state["repo"])
         self.fdir = self.repo / ".factory"
-        self.ticket: TicketReporter | None = None  # optional tracker (Jira), best-effort only
+        self.ticket: TicketReporter | MultiReporter | None = None  # optional trackers (GitHub issue, Jira), best-effort
 
     # ------------------------------------------------------------------ helpers
     def agent(self, name: str, task: str, stage: str):
@@ -677,6 +677,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--github", metavar="OWNER/REPO",
                     help="clone this (private) GitHub repo, work on FACTORY_TARGET_BRANCH (default main) and push")
     ap.add_argument("--issue", metavar="N", help="with --github: build GitHub issue N (feature = its title + body)")
+    ap.add_argument("--create-issue", action="store_true", help="with --github: open a GitHub issue to track this run")
+    ap.add_argument("--create-jira", action="store_true", help="open a Jira ticket (JIRA_* settings) to track this run")
     args = ap.parse_args(argv)
     settings = load_settings()
     RUNS_DIR.mkdir(exist_ok=True)
@@ -729,17 +731,58 @@ def main(argv: list[str] | None = None) -> int:
             if args.issue:
                 run.state["ticket"]["repo"] = args.github
             run.save()
+        created = _create_trackers(run, args)
+        if created:
+            run.state.setdefault("tickets", []).extend(created)
+            run.state.setdefault("ticket", created[0])
+            run.save()
     factory = Factory(run, settings)
     ticket = run.state.get("ticket")
-    if ticket and adapter is None:  # resume: rebuild the tracker from the saved ticket
-        if ticket.get("system") == "github":
-            from .github_issues import GitHubIssuesAdapter
-            adapter = GitHubIssuesAdapter.from_env(ticket["repo"])
-        else:
-            adapter = JiraAdapter.from_env()
-    if ticket and adapter is not None:
-        factory.ticket = TicketReporter(adapter, ticket["key"], run)
+    trackers = run.state.get("tickets") or ([ticket] if ticket else [])
+    reporters = [r for t in trackers if (r := _reporter_for(t, run, adapter if t is ticket else None))]
+    if reporters:
+        factory.ticket = MultiReporter(reporters)
     return factory.execute()
+
+
+def _create_trackers(run: Run, args: argparse.Namespace) -> list[dict]:
+    """Open a GitHub issue and/or a Jira ticket for a prompt-started run. Best-effort: a tracker error never stops it."""
+    out: list[dict] = []
+    title, body = ticket_title(run.state["feature"]), run.state["feature"]
+    note = "\n\n---\nOpened by the software factory for run " + run.state["run_id"] + "; it reports progress here."
+    if args.create_issue and args.github:
+        try:
+            from .github_issues import GitHubIssuesAdapter
+            t = GitHubIssuesAdapter.from_env(args.github).create(title, body + note)
+            out.append({"system": "github", "key": t.key, "url": t.url, "repo": args.github})
+            run.event("ticket", message=f"opened GitHub issue {t.key} {t.url}")
+        except Exception as exc:  # noqa: BLE001
+            run.event("warning", message=f"could not open a GitHub issue: {exc}")
+    if args.create_jira:
+        try:
+            jira = JiraAdapter.from_env()
+            if jira is None:
+                raise RuntimeError("JIRA_BASE_URL, JIRA_EMAIL, JIRA_API_TOKEN and JIRA_PROJECT are not all set")
+            t = jira.create(title, body + note)
+            out.append({"system": "jira", "key": t.key, "url": t.url})
+            run.event("ticket", message=f"opened Jira ticket {t.key} {t.url}")
+        except Exception as exc:  # noqa: BLE001
+            run.event("warning", message=f"could not open a Jira ticket: {exc}")
+    return out
+
+
+def _reporter_for(t: dict, run: Run, adapter: Any = None) -> TicketReporter | None:
+    try:
+        if adapter is None:
+            if t.get("system") == "github":
+                from .github_issues import GitHubIssuesAdapter
+                adapter = GitHubIssuesAdapter.from_env(t["repo"])
+            else:
+                adapter = JiraAdapter.from_env()
+        return TicketReporter(adapter, t["key"], run) if adapter is not None else None
+    except Exception as exc:  # noqa: BLE001
+        run.event("warning", message=f"tracker {t.get('key')}: {exc}")
+        return None
 
 
 if __name__ == "__main__":

@@ -53,6 +53,9 @@ class FakeJira:
                             {"id": "31", "name": "Finish", "to": {"name": "Done"}}]})
                     fake.status = {"21": "In Progress", "31": "Done"}[body["transition"]["id"]]
                     return self._reply(204)
+                if self.path == "/rest/api/3/issue" and method == "POST":
+                    fake.created = body
+                    return self._reply(201, {"key": "KAN-9", "id": "10009"})
                 if self.path.startswith("/rest/api/3/issue/KAN-7/comment"):
                     return self._reply(201, {"id": "1"})
                 if self.path.startswith("/rest/api/3/issue/KAN-7"):
@@ -133,3 +136,12 @@ def test_tracker_down_never_breaks_the_run(tmp_path: Path) -> None:
     rep.finished()
     events = (run.dir / "events.jsonl").read_text()
     assert events.count('"warning"') >= 3
+
+
+def test_jira_create_opens_a_task_with_a_non_intake_label(jira: FakeJira) -> None:
+    from orchestrator.tickets import ticket_title
+    t = JiraAdapter(jira.url, "e", "t", "KAN").create(ticket_title("## Add search\nmore text"), "body text")
+    assert t.key == "KAN-9" and t.url.endswith("/browse/KAN-9")
+    fields = jira.created["fields"]
+    assert fields["project"] == {"key": "KAN"} and fields["summary"] == "Add search"
+    assert fields["issuetype"] == {"name": "Task"} and fields["labels"] == ["factory-run"]

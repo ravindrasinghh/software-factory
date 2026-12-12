@@ -41,6 +41,7 @@ export interface RunSummary {
   tokens_total: number; cost: number; agent_calls: number;
   ticket: { key: string; url: string; system: string } | null;
   now: string; human_interventions: number; pushed_to: string | null;
+  tickets: { key: string; url: string; system: string }[];
 }
 
 export interface Stage {
@@ -143,10 +144,10 @@ export const api = {
   statusReports: (id: string) => getJson<StatusReport[]>(`/api/runs/${enc(id)}/status-reports`),
   transcripts: (id: string) => getJson<TranscriptRef[]>(`/api/runs/${enc(id)}/transcripts`),
   transcript: (id: string, tid: string) => getJson<Transcript>(`/api/runs/${enc(id)}/transcripts/${enc(tid)}`),
-  startRun: async (repo: string, feature: string, ticket = "") =>
+  startRun: async (repo: string, feature: string, opts: { ticket?: string; createIssue?: boolean; createJira?: boolean } = {}) =>
     (await request("/api/runs", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ repo, feature, ticket }),
+      body: JSON.stringify({ repo, feature, ticket: opts.ticket ?? "", create_issue: !!opts.createIssue, create_jira: !!opts.createJira }),
     })).json() as Promise<{ run_id: string }>,
 };

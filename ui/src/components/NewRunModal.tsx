@@ -5,14 +5,18 @@ import { Button } from "@/components/shadcn/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/shadcn/dialog";
 import { Input } from "@/components/shadcn/input";
 import { Label } from "@/components/shadcn/label";
+import { Switch } from "@/components/shadcn/switch";
 import { Textarea } from "@/components/shadcn/textarea";
 
 interface Props { open: boolean; defaultRepo: string; onClose: () => void; onStarted: (id: string) => void }
 
+const GITHUB = /^(https:\/\/github\.com\/)?[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+?(\.git)?\/?$/;
+
 export function NewRunModal({ open, defaultRepo, onClose, onStarted }: Props) {
-  const [repo, setRepo] = useState(defaultRepo);
+  const [repo, setRepo] = useState("");
   const [feature, setFeature] = useState("");
-  const [ticket, setTicket] = useState("");
+  const [createIssue, setCreateIssue] = useState(true);
+  const [createJira, setCreateJira] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [touched, setTouched] = useState(false);
@@ -21,22 +25,23 @@ export function NewRunModal({ open, defaultRepo, onClose, onStarted }: Props) {
     if (!open) return;
     setError(null);
     setTouched(false);
-    setRepo((r) => r || defaultRepo);
+    setRepo((r) => r || (defaultRepo.startsWith("/") ? "" : defaultRepo));
   }, [open, defaultRepo]);
 
-  const repoErr = !repo.trim() ? "Enter the repository path." : !repo.trim().startsWith("/") && !repo.trim().startsWith("~") ? "Use an absolute path." : null;
-  const ticketKey = ticket.trim().toUpperCase();
-  const ticketErr = ticketKey && !/^[A-Z][A-Z0-9_]+-\d+$/.test(ticketKey) ? "Use a Jira key like KAN-7." : null;
-  const featErr = ticketKey ? null : feature.trim().length < 10 ? "Describe the feature, or give a Jira ticket." : null;
+  const value = repo.trim();
+  const isLocal = value.startsWith("/") || value.startsWith("~");
+  const isGithub = !isLocal && GITHUB.test(value);
+  const repoErr = !value ? "Enter the GitHub repository URL." : !isLocal && !isGithub ? "Use https://github.com/owner/repo.git, owner/repo, or a local path." : null;
+  const featErr = feature.trim().length < 10 ? "Describe what to build (at least 10 characters)." : null;
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setTouched(true);
-    if (repoErr || featErr || ticketErr) return;
+    if (repoErr || featErr) return;
     setBusy(true);
     setError(null);
     try {
-      const { run_id } = await api.startRun(repo.trim(), feature.trim(), ticketKey);
+      const { run_id } = await api.startRun(value, feature.trim(), { createIssue: isGithub && createIssue, createJira });
       setFeature("");
       onStarted(run_id);
     } catch (err) {
@@ -52,47 +57,38 @@ export function NewRunModal({ open, defaultRepo, onClose, onStarted }: Props) {
         <form onSubmit={submit} noValidate className="grid gap-5">
           <DialogHeader>
             <DialogTitle>Start a new run</DialogTitle>
-            <DialogDescription>The factory branches the repo, writes tests first, then codes until the gate is green.</DialogDescription>
+            <DialogDescription>
+              The factory clones the repository, writes tests first, codes until the gate is green and pushes to main.
+              The GitHub token comes from <code className="num text-xs">.env</code> (GITHUB_TOKEN), never from this form.
+            </DialogDescription>
           </DialogHeader>
 
           <div className="grid gap-2">
-            <Label htmlFor="repo">Repository path</Label>
+            <Label htmlFor="repo">GitHub repository</Label>
             <Input
               id="repo"
               value={repo}
               onChange={(e) => setRepo(e.target.value)}
-              placeholder="/path/to/repo"
+              placeholder="https://github.com/owner/repo.git"
               spellCheck={false}
+              autoComplete="off"
               aria-invalid={touched && !!repoErr}
               className="num h-10"
             />
-            {touched && repoErr && <p className="text-xs text-bad">✕ {repoErr}</p>}
+            {touched && repoErr
+              ? <p className="text-xs text-bad">✕ {repoErr}</p>
+              : <p className="text-xs text-dim">{isLocal ? "Local repository: works on a factory/<feature> branch, no push." : "Private repositories work: the factory uses the token in .env."}</p>}
           </div>
 
           <div className="grid gap-2">
-            <Label htmlFor="ticket">Jira ticket <span className="font-normal text-dim">(optional — the factory reads the feature from it)</span></Label>
-            <Input
-              id="ticket"
-              value={ticket}
-              onChange={(e) => setTicket(e.target.value)}
-              placeholder="KAN-7"
-              spellCheck={false}
-              aria-invalid={touched && !!ticketErr}
-              className="num h-10"
-            />
-            {touched && ticketErr && <p className="text-xs text-bad">✕ {ticketErr}</p>}
-          </div>
-
-          <div className="grid gap-2">
-            <Label htmlFor="feature">Feature request {ticketKey && <span className="font-normal text-dim">(not needed with a ticket)</span>}</Label>
+            <Label htmlFor="feature">Prompt</Label>
             <Textarea
               id="feature"
               autoFocus
-              disabled={!!ticketKey}
               value={feature}
               onChange={(e) => setFeature(e.target.value)}
               rows={7}
-              placeholder="Describe the feature to build, with acceptance details…"
+              placeholder="What should the factory build? Paste the problem statement, with acceptance details…"
               aria-invalid={touched && !!featErr}
               className="min-h-40 resize-y leading-relaxed"
             />
@@ -100,6 +96,18 @@ export function NewRunModal({ open, defaultRepo, onClose, onStarted }: Props) {
               <span className="text-bad">{touched && featErr ? `✕ ${featErr}` : ""}</span>
               <span className="num text-dim">{feature.trim().length} chars</span>
             </div>
+          </div>
+
+          <div className="grid gap-3 rounded-lg border border-line bg-panel-2/60 p-3">
+            <span className="text-xs font-semibold uppercase tracking-[0.12em] text-dim">Track it</span>
+            <label className="flex items-center justify-between gap-3 text-sm">
+              <span>Open a GitHub issue in the repository <span className="text-dim">(comments per stage, closed when done)</span></span>
+              <Switch checked={createIssue && !isLocal} disabled={isLocal} onCheckedChange={setCreateIssue} aria-label="Open a GitHub issue" />
+            </label>
+            <label className="flex items-center justify-between gap-3 text-sm">
+              <span>Open a Jira ticket <span className="text-dim">(moved to In Progress, then Done)</span></span>
+              <Switch checked={createJira} onCheckedChange={setCreateJira} aria-label="Open a Jira ticket" />
+            </label>
           </div>
 
           {error && <div role="alert" className="rounded-lg border border-bad/40 bg-bad/10 px-3 py-2 text-sm text-bad">✕ {error}</div>}

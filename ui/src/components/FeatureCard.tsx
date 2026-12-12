@@ -20,18 +20,19 @@ export function FeatureCard({ run }: { run: RunDetail }) {
       <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1">
         <h2 className="section-title">Feature request</h2>
         <span className="num text-xs text-dim">run {run.run_id}</span>
-        {run.ticket?.url && (
+        {(run.tickets?.length ? run.tickets : run.ticket ? [run.ticket] : []).filter((t) => t.url).map((t) => (
           <a
-            href={run.ticket.url}
+            key={t.url}
+            href={t.url}
             target="_blank"
             rel="noreferrer"
-            className="num inline-flex items-center gap-1 rounded-md border border-[#2684FF]/40 bg-[#2684FF]/10 px-2 py-0.5 text-xs font-semibold text-[#2684FF] hover:underline"
-            title={`Open ${run.ticket.key} in Jira`}
+            className="num inline-flex items-center gap-1 rounded-md border border-brand/40 bg-brand/10 px-2 py-0.5 text-xs font-semibold text-brand hover:underline"
+            title={`Open ${t.key} in ${t.system === "github" ? "GitHub" : "Jira"}`}
           >
-            Jira {run.ticket.key}
+            {t.system === "github" ? "GitHub issue" : "Jira"} {t.key}
             <ExternalLink aria-hidden className="size-3" />
           </a>
-        )}
+        ))}
       </div>
       <p className="whitespace-pre-wrap text-[15px] leading-relaxed text-ink">{text}</p>
       {long && (

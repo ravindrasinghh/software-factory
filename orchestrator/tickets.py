@@ -146,6 +146,14 @@ class JiraAdapter:
     def comment(self, key: str, text: str) -> None:
         self._call("POST", f"/rest/api/3/issue/{urllib.parse.quote(key)}/comment", {"body": text_to_adf(text)})
 
+    def create(self, title: str, description: str, labels: list[str] | None = None) -> Ticket:
+        """Create a Task in the project for a run the factory was asked to build (tracking ticket)."""
+        data = self._call("POST", "/rest/api/3/issue", {"fields": {
+            "project": {"key": self.project}, "summary": title[:250], "issuetype": {"name": "Task"},
+            "description": text_to_adf(description or title), "labels": labels or ["factory-run"]}})
+        key = (data or {}).get("key", "")
+        return Ticket(key=key, title=title, description=description, url=f"{self.base}/browse/{key}")
+
     def move(self, key: str, status: str) -> bool:
         """Transition to the first transition whose target status (or name) matches. False if the workflow has none."""
         q = urllib.parse.quote(key)
@@ -199,6 +207,34 @@ class TicketReporter:
             # Code is on a branch, not merged: "In Review" if the workflow has it, else "Done".
             if not self._safe("move", self.adapter.move, self.key, "In Review"):
                 self._safe("move", self.adapter.move, self.key, "Done")
+
+
+class MultiReporter:
+    """Reports one run to several trackers (e.g. a GitHub issue and a Jira ticket) at once."""
+
+    def __init__(self, reporters: list[TicketReporter]):
+        self.reporters = reporters
+
+    def started(self) -> None:
+        for r in self.reporters:
+            r.started()
+
+    def stage(self, name: str, status: str, summary: str) -> None:
+        for r in self.reporters:
+            r.stage(name, status, summary)
+
+    def finished(self) -> None:
+        for r in self.reporters:
+            r.finished()
+
+
+def ticket_title(feature: str) -> str:
+    """A tracker title from a free-text prompt: its first meaningful line, trimmed."""
+    for line in feature.strip().splitlines():
+        line = line.strip().lstrip("#-*• ").strip()
+        if line:
+            return (line[:77] + "…") if len(line) > 80 else line
+    return "Factory run"
 
 
 # ---------------------------------------------------------------- CLI
