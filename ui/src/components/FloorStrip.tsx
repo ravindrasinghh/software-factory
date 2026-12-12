@@ -1,7 +1,27 @@
 import type { RunDetail } from "../api";
 import { fmtK, fmtSecs } from "../format";
 import { useNow } from "../hooks/misc";
+import { useEffect, useRef, useState } from "react";
 import { runElapsed } from "./TopBar";
+
+/** Numbers count up to their new value (skipped when the user prefers reduced motion). */
+function useCountUp(target: number, ms = 700): number {
+  const [shown, setShown] = useState(target);
+  const from = useRef(target);
+  useEffect(() => {
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) { setShown(target); return; }
+    const start = performance.now(), a = from.current;
+    let raf = 0;
+    const tick = (t: number) => {
+      const k = Math.min(1, (t - start) / ms);
+      setShown(Math.round(a + (target - a) * (1 - Math.pow(1 - k, 3))));
+      if (k < 1) raf = requestAnimationFrame(tick); else from.current = target;
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [target, ms]);
+  return shown;
+}
 
 const STEP_NAMES: Record<string, string> = {
   prepare: "prepare", explore: "explore", baseline: "baseline", plan: "plan", test: "tests-first", code: "implement",
@@ -37,6 +57,8 @@ export function FloorStrip({ run }: { run: RunDetail }) {
   const passed = gate?.passed ?? null;
   const failed = gate ? (gate.failed ?? 0) + (gate.errors ?? 0) : null;
   const lastSummary = [...run.stages].reverse().find((s) => s.summary)?.summary ?? "";
+  const passedShown = useCountUp(passed ?? 0);
+  const tokensShown = useCountUp(run.tokens_total);
   const nowText = run.state === "running" ? run.now || "Starting…" : lastSummary || run.now || "Finished";
   return (
     <section className="card overflow-hidden" aria-label="Run summary">
@@ -54,16 +76,16 @@ export function FloorStrip({ run }: { run: RunDetail }) {
           <p className="mt-1 truncate text-sm text-ink" title={nowText}>{nowText}</p>
         </div>
         <div className="flex flex-wrap items-center divide-x divide-line">
-          <Stat label="Tests" value={passed == null ? "–" : `${passed}`} tone="text-good" />
+          <Stat label="Tests" value={passed == null ? "–" : `${passedShown}`} tone="text-good" />
           <Stat label="Failing" value={failed == null ? "–" : `${failed}`} tone={failed ? "text-bad" : "text-dim"} />
-          <Stat label="Tokens" value={fmtK(run.tokens_total)} />
+          <Stat label="Tokens" value={fmtK(tokensShown)} />
           <Stat label="Burned" value={`$${run.cost.toFixed(2)}`} />
           <Stat label="Human touches" value={`${run.human_interventions ?? 0}`} />
           <Stat label="Elapsed" value={fmtSecs(runElapsed(run, now))} />
         </div>
       </div>
       <div className="h-1.5 bg-panel-2" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
-        <div className={`h-full transition-all ${run.state === "succeeded" ? "bg-good" : run.state === "running" ? "bg-brand" : "bg-bad"}`}
+        <div className={`h-full transition-all duration-700 ${run.state === "succeeded" ? "bg-good" : run.state === "running" ? "bg-brand conveyor" : "bg-bad"}`}
           style={{ width: `${pct}%` }} />
       </div>
     </section>

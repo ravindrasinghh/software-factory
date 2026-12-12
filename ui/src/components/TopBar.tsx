@@ -3,6 +3,7 @@ import { fmtSecs, parseTs, runLook } from "../format";
 import { useNow, useTheme } from "../hooks/misc";
 import { Menu, Moon, Plus, Sun, Timer } from "lucide-react";
 import { Button } from "@/components/shadcn/button";
+import { FactoryMark } from "./FactoryMark";
 import { Pill } from "./ui";
 
 export function runElapsed(run: Pick<RunSummary, "state" | "started_at" | "elapsed_s">, now: number): number {
@@ -23,6 +24,7 @@ export function TopBar({ run, onNewRun, onToggleSidebar }: { run: RunSummary | u
         <Button variant="outline" size="icon-sm" onClick={onToggleSidebar} className="lg:hidden" aria-label="Toggle run list">
           <Menu />
         </Button>
+        <FactoryMark working={run?.state === "running"} />
         <div className="min-w-0">
           <div className="font-heading truncate text-xl font-extrabold tracking-tight">
             Bedrock <span className="text-brand">Factory</span>

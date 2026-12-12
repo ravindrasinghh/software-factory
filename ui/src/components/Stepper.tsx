@@ -81,7 +81,7 @@ export function Stepper({ stages: raw, now }: { stages: Stage[]; now: number }) 
               onBlur={() => setHover(null)}
               aria-describedby={`stage-sum-${s.key}`}
               className={cx(
-                "relative flex min-h-[132px] flex-col rounded-xl border bg-panel-2/70 px-3 pb-3 pt-2.5 transition-colors",
+                "relative flex min-h-[132px] flex-col rounded-xl border transition-shadow hover:shadow-md bg-panel-2/70 px-3 pb-3 pt-2.5 transition-colors",
                 s.status === "running" ? "glow" : "border-line",
                 s.status === "failed" && "border-bad/60",
                 s.status === "pending" && "opacity-75",
@@ -95,7 +95,7 @@ export function Stepper({ stages: raw, now }: { stages: Stage[]; now: number }) 
                 <span className="num mt-0.5 h-4 whitespace-nowrap text-dim">{sec > 0 ? fmtSecs(sec) : ""}</span>
               </div>
               <div className="mt-2 h-1 overflow-hidden rounded-full bg-bg/70">
-                <div className={cx("h-full rounded-full transition-all", BAR[s.status])} style={{ width: `${width}%` }} />
+                <div className={cx("h-full rounded-full transition-all duration-700", BAR[s.status], s.status === "running" && "conveyor")} style={{ width: `${Math.max(width, s.status === "running" ? 35 : 0)}%` }} />
               </div>
               {hover === i && s.parts.some((p) => p.summary) && (
                 <div
