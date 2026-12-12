@@ -276,3 +276,10 @@ h1, h2, h3, .font-heading { font-family: var(--font-heading); letter-spacing: -0
 @keyframes pop { from { opacity: 0; transform: scale(0.4); } 70% { transform: scale(1.15); } to { opacity: 1; transform: scale(1); } }
 .stamp-pop { transform-box: fill-box; transform-origin: 50% 50%; animation: pop 0.45s ease-out both; }
 @media (prefers-reduced-motion: reduce) { .belt-move, .stamp-pop { animation: none !important; } }
+@keyframes truck-bob { 0%, 100% { transform: translate(-50%, 0); } 50% { transform: translate(-50%, -2px); } }
+.truck { transition: left 1.2s cubic-bezier(.45,.05,.25,1); transform: translate(-50%, 0); }
+.truck.moving { animation: truck-bob 0.5s ease-in-out infinite; }
+@keyframes road-dash { from { background-position: 0 0; } to { background-position: -40px 0; } }
+.road-line { background-image: repeating-linear-gradient(90deg, #F2B705 0 22px, transparent 22px 40px); background-size: 40px 2px; background-repeat: repeat-x; background-position: 0 0; }
+.road-line.moving { animation: road-dash 0.8s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .truck, .truck.moving, .road-line.moving { animation: none !important; transition: none !important; } }

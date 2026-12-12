@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { STAGE_OWNER, type Stage, type StageKey } from "../api";
 import { cx, fmtSecs, parseTs, STAGE_LOOK } from "../format";
+import { AssemblyLine } from "./AssemblyLine";
 import { StatusText } from "./ui";
 
 /** Seconds for a stage; a running stage keeps counting from started_at. */
@@ -54,7 +55,7 @@ function toSteps(stages: Stage[]): Step[] {
   }).filter((s) => s.parts.length > 0);
 }
 
-export function Stepper({ stages: raw, now }: { stages: Stage[]; now: number }) {
+export function Stepper({ stages: raw, now, runState = "" }: { stages: Stage[]; now: number; runState?: string }) {
   const stages = toSteps(raw);
   const secs = stages.map((s) => s.parts.reduce((t, p) => t + (liveStageSeconds(p, now) ?? 0), 0));
   const longest = Math.max(1, ...secs);
@@ -66,6 +67,7 @@ export function Stepper({ stages: raw, now }: { stages: Stage[]; now: number }) 
         <h2 className="section-title">Pipeline · {stages.length} stages</h2>
         <span className="text-xs text-dim">Bar length = time spent</span>
       </header>
+      <AssemblyLine steps={stages.map((st) => ({ key: st.key, status: st.status }))} state={runState} />
       <ol className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-5 xl:grid-cols-9">
         {stages.map((s, i) => {
           const look = STAGE_LOOK[s.status] ?? STAGE_LOOK.pending;
