@@ -43,10 +43,21 @@ FACTORY_GIT_EMAIL=bedrock-factory@users.noreply.github.com
 
 ## 3. Start a job
 
-Put the problem statement in a file, then:
+**From the control room (easiest):** `make web`, open http://localhost:8600, click **+ New run**, paste the GitHub
+repository (`https://github.com/owner/repo.git` or `owner/repo`) and the prompt, keep "Open a GitHub issue" / "Open a
+Jira ticket" on if you want the run tracked there, and press **Run factory**. The token is read from `.env`.
+
+**From the terminal:** put the problem statement in a file, then:
 
 ```bash
 make github REPO=owner/private-repo FEATURE_FILE=problem.md
+```
+
+**Change requests during the run:** start the issue watcher next to it. Every GitHub issue opened after it starts is
+built as its own run, one after another, on top of the updated `main`:
+
+```bash
+make issues REPO=owner/private-repo
 ```
 
 The factory clones the repo into `~/factory-work/<repo>`, works directly on `main`, and pushes after every green
@@ -67,7 +78,13 @@ If the factory stops (crash, closed laptop, model quota): `make resume RUN=<run_
 - **Terminal:** every step is printed as it happens; `make status` prints the latest status report.
 - **Files:** `runs/<run_id>/` (state, events, prompts, transcripts, gate logs, status reports).
 - **In the repo:** `factory-logs/<run_id>/` and `FACTORY.md`, committed by the factory.
-- **Live screen:** a heartbeat every minute and `done` at the end, when `FACTORY_FLOOR_*` is set.
+- **Live screen:** a pipeline message at the start, a heartbeat every 60 s and `done` at the end, when
+  `FACTORY_FLOOR_*` is set (status working / blocked / done, current step, tests, tokens, human touches).
+- **Trackers:** the GitHub issue and Jira ticket get a comment per step; the issue is closed and the ticket moved to
+  Done when the run succeeds.
+- **The control room at a glance:** the factory progress tile (step x/N, what it is doing now), the assembly line (the
+  truck drives to the working station, carries a crate once the tests exist, and reaches the ship at the end), the
+  pipeline cards, the agent flow, test gates, Definition of Done and a live activity feed.
 
 ## 5. What each stage does
 
