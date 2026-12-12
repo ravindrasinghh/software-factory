@@ -62,11 +62,19 @@ class Run:
         }
         run = cls(runs_dir / run_id, state)
         run.save()
-        latest = runs_dir / "latest"
-        if latest.is_symlink() or latest.exists():
-            latest.unlink()
-        latest.symlink_to(run_id)
+        cls._point_latest_at(runs_dir, run_id)
         return run
+
+    @staticmethod
+    def _point_latest_at(runs_dir: Path, run_id: str) -> None:
+        """`runs/latest` is a convenience link for `make status`; a platform that cannot make symlinks skips it."""
+        latest = runs_dir / "latest"
+        try:
+            if latest.is_symlink() or latest.exists():
+                latest.unlink()
+            latest.symlink_to(run_id)
+        except (OSError, NotImplementedError):  # Windows without Developer Mode raises WinError 1314
+            pass
 
     @classmethod
     def load(cls, runs_dir: Path, run_id: str) -> "Run":

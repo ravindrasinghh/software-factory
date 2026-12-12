@@ -122,6 +122,13 @@ def _stop(proc: subprocess.Popen) -> None:
     """Stop the app and everything it spawned (npm → node): it runs in its own process group."""
     if proc.poll() is not None:
         return
+    if os.name == "nt":  # no process groups or killpg on Windows: taskkill /T takes the whole tree
+        subprocess.run(["taskkill", "/PID", str(proc.pid), "/T", "/F"], capture_output=True, check=False)
+        try:
+            proc.wait(timeout=10)
+        except subprocess.TimeoutExpired:
+            pass
+        return
     try:
         os.killpg(proc.pid, signal.SIGTERM)
         proc.wait(timeout=10)
