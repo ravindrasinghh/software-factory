@@ -169,9 +169,12 @@ def summarize(run_id: str, s: dict[str, Any]) -> dict[str, Any]:
         "state": s.get("state") or "running",
         "feature": str(s.get("feature") or ""),
         "repo": repo,
-        "repo_name": Path(repo).name if repo else "",
+        "repo_name": (str(s.get("repo_url")).rstrip("/").split("/")[-1] if s.get("repo_url") else (Path(repo).name if repo else "")),
         "branch": s.get("branch"),
         "model": str(s.get("model") or ""),
+        "now": str(s.get("now") or "")[:200],
+        "human_interventions": _int(s.get("human_interventions")),
+        "pushed_to": s.get("pushed_to"),
         "ticket": ({"key": str(t.get("key", "")), "url": str(t.get("url", "")), "system": str(t.get("system", ""))}
                    if isinstance(t := s.get("ticket"), dict) else None),
         "started_at": str(s.get("started_at") or ""),

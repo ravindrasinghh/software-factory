@@ -42,7 +42,9 @@ interface RunSummary {
   tests_baseline: number | null; tests_current: number | null;   // latest_gate.passed, else baseline.passed
   fix_attempts: number; review_verdict: string | null;            // "APPROVE" | "CHANGES_REQUESTED" | "NONE" | null
   tokens_total: number; cost: number; agent_calls: number;
-  ticket: { key: string; url: string; system: string } | null;   // set when built from a Jira ticket
+  ticket: { key: string; url: string; system: string } | null;   // set when built from a Jira ticket or GitHub issue
+  now: string;                     // one line: what the factory is doing right now
+  human_interventions: number; pushed_to: string | null;
 }
 interface Stage { key: string; owner: string; status: StageStatus; started_at: string | null;
   ended_at: string | null; seconds: number | null;  // for a running stage: seconds so far

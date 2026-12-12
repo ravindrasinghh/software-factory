@@ -40,6 +40,7 @@ export interface RunSummary {
   fix_attempts: number; review_verdict: string | null;
   tokens_total: number; cost: number; agent_calls: number;
   ticket: { key: string; url: string; system: string } | null;
+  now: string; human_interventions: number; pushed_to: string | null;
 }
 
 export interface Stage {

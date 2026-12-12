@@ -9,6 +9,7 @@ import { AgentTable } from "./AgentTable";
 import { DefinitionOfDone } from "./DefinitionOfDone";
 import { DeployCard } from "./DeployCard";
 import { FeatureCard } from "./FeatureCard";
+import { FloorStrip } from "./FloorStrip";
 import { GateChart } from "./GateChart";
 import { Kpis } from "./Kpis";
 import { RunTabs } from "./RunTabs";
@@ -70,6 +71,7 @@ export function RunView({ runId, runs, onSelect, onRunState }: Props) {
 
   return (
     <div className="space-y-5">
+      <FloorStrip run={run} />
       <FeatureCard run={run} />
       <Stepper stages={run.stages} now={now} />
       <Kpis run={run} now={now} />

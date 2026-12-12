@@ -4,6 +4,7 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
+  --color-wait: var(--f-wait);
   --color-bg: var(--f-bg);
   --color-panel: var(--f-panel);
   --color-panel-2: var(--f-panel-2);
@@ -22,24 +23,24 @@
 /* Theme palettes. Light is the default; html.dark switches to dark. */
 :root {
   color-scheme: light;
-  --radius: 0.75rem;
+  --radius: 0.7rem;
   /* factory palette */
-  --f-bg: #EDEFF3;
+  --f-bg: #F0EFEA;
   --f-panel: #FFFFFF;
-  --f-panel-2: #F4F5F8;
-  --f-line: #DCE0E7;
-  --f-ink: #171A21;
-  --f-dim: #5B6271;
-  --f-brand: #E8740F;
-  --f-good: #17915A;
-  --f-bad: #D4372F;
+  --f-panel-2: #F7F6F2;
+  --f-line: #E4E2DB;
+  --f-ink: #16181D;
+  --f-dim: #6B6F7B;
+  --f-brand: #2F6FED;
+  --f-good: #14935B;
+  --f-bad: #D93A35;
   --f-warn: #B7791F;
-  --f-agent: #3756D6;
-  --f-edge: #8B94A3;
-  --f-edge-idle: #CBD0D8;
+  --f-agent: #2F6FED;
+  --f-edge: #9AA0AB;
+  --f-edge-idle: #D6D4CD;
   --f-node-top: #FFFFFF;
-  --f-node-bot: #F6F7F9;
-  --f-code-bg: #F7F8FA;
+  --f-node-bot: #FAFAF7;
+  --f-code-bg: #F7F6F2;
   --f-tip: rgba(255, 255, 255, 0.98);
   --f-stripe: rgba(15, 23, 42, 0.035);
   --f-on-bar: #FFFFFF;
@@ -48,9 +49,9 @@
   --f-commit: #6D28D9;
   --f-card-top: #FFFFFF;
   --f-card-bot: #FFFFFF;
-  --f-card-shadow: 0 1px 2px rgba(16, 24, 40, 0.05), 0 8px 24px -14px rgba(16, 24, 40, 0.18);
-  --f-glow-a: rgba(232, 116, 15, 0.06);
-  --f-glow-b: rgba(79, 70, 229, 0.05);
+  --f-card-shadow: 0 1px 2px rgba(22, 24, 29, 0.04);
+  --f-glow-a: rgba(47, 111, 237, 0.05);
+  --f-glow-b: rgba(47, 111, 237, 0.03);
   --f-code-inline: rgba(15, 23, 42, 0.06);
   /* agent identity colours */
   --a-explorer: #0284C7;
@@ -60,6 +61,8 @@
   --a-reviewer: #4F46E5;
   --a-docs: #4D7C0F;
   --a-default: #4B5563;
+  --f-brand-rgb: 47, 111, 237;
+  --f-wait: #7C3AED;
   /* shadcn/ui tokens */
   --background: var(--f-bg);
   --foreground: var(--f-ink);
@@ -73,7 +76,7 @@
   --secondary-foreground: var(--f-ink);
   --muted: var(--f-panel-2);
   --muted-foreground: var(--f-dim);
-  --accent: #ECEEF2;
+  --accent: #EEF3FE;
   --accent-foreground: var(--f-ink);
   --destructive: var(--f-bad);
   --border: var(--f-line);
@@ -89,7 +92,9 @@
   --f-line: #2A2E38;
   --f-ink: #ECEEF2;
   --f-dim: #A3A9B5;
-  --f-brand: #F28C28;
+  --f-brand: #5B8DEF;
+  --f-brand-rgb: 91, 141, 239;
+  --f-wait: #A78BFA;
   --f-good: #3FB37F;
   --f-bad: #E5574F;
   --f-warn: #E8B341;
@@ -108,7 +113,7 @@
   --f-card-top: rgba(29, 32, 40, 0.65);
   --f-card-bot: rgba(19, 21, 26, 0.95);
   --f-card-shadow: 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 14px 34px -20px rgba(0, 0, 0, 0.75);
-  --f-glow-a: rgba(242, 140, 40, 0.06);
+  --f-glow-a: rgba(91, 141, 239, 0.06);
   --f-glow-b: rgba(129, 140, 248, 0.05);
   --f-code-inline: rgba(48, 52, 62, 0.6);
   --a-explorer: #38BDF8;
@@ -118,7 +123,7 @@
   --a-reviewer: #818CF8;
   --a-docs: #A3E635;
   --a-default: #CDD2DB;
-  --primary-foreground: #1A1206;
+  --primary-foreground: #FFFFFF;
   --accent: #23262F;
 }
 
@@ -170,24 +175,24 @@ body {
 .card {
   background: linear-gradient(180deg, var(--f-card-top), var(--f-card-bot));
   border: 1px solid var(--color-line);
-  border-radius: 16px;
+  border-radius: 14px;
   box-shadow: var(--f-card-shadow);
 }
 
 .section-title {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.12em;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--color-dim);
 }
 
 /* Running glow */
 @keyframes glow {
-  0%, 100% { box-shadow: 0 0 0 1px rgba(242, 140, 40, 0.55), 0 0 18px -4px rgba(242, 140, 40, 0.45); }
-  50% { box-shadow: 0 0 0 1px rgba(242, 140, 40, 0.9), 0 0 28px -2px rgba(242, 140, 40, 0.6); }
+  0%, 100% { box-shadow: 0 0 0 1px rgba(var(--f-brand-rgb), 0.45), 0 0 18px -4px rgba(var(--f-brand-rgb), 0.3); }
+  50% { box-shadow: 0 0 0 1px rgba(var(--f-brand-rgb), 0.8), 0 0 28px -2px rgba(var(--f-brand-rgb), 0.4); }
 }
-.glow { animation: glow 2.4s ease-in-out infinite; border-color: rgba(242, 140, 40, 0.8) !important; }
+.glow { animation: glow 2.4s ease-in-out infinite; border-color: rgba(var(--f-brand-rgb), 0.75) !important; }
 
 @keyframes pulse-dot { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
 .pulse { animation: pulse-dot 1.6s ease-in-out infinite; }
@@ -205,7 +210,7 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   .glow, .pulse, .svg-glow, .skeleton { animation: none !important; }
-  .glow { box-shadow: 0 0 0 1px rgba(242, 140, 40, 0.8), 0 0 18px -4px rgba(242, 140, 40, 0.5); }
+  .glow { box-shadow: 0 0 0 1px rgba(var(--f-brand-rgb), 0.75), 0 0 18px -4px rgba(var(--f-brand-rgb), 0.35); }
 }
 
 /* Scrollbars */

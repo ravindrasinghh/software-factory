@@ -49,7 +49,7 @@ export function TopBar({ run, onNewRun, onToggleSidebar }: { run: RunSummary | u
         >
           {theme === "dark" ? <Sun /> : <Moon />}
         </Button>
-        <Button onClick={onNewRun} className="font-semibold shadow-[0_6px_20px_-8px_rgba(242,140,40,0.8)]">
+        <Button onClick={onNewRun} className="font-semibold">
           <Plus aria-hidden />
           New run
         </Button>
