@@ -147,3 +147,13 @@ def test_create_opens_an_in_progress_issue_the_watcher_skips(gh: FakeGitHub) -> 
     t = a.create("Add export", "Export tasks as CSV")
     assert t.key == "#4" and t.title == "Add export"
     assert all(x.key != "#4" for x in a.ready())  # labelled in-progress: never picked up twice
+
+
+def test_busy_detects_a_running_run_on_the_same_repo_only(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setattr(gi, "RUNS_DIR", tmp_path)
+    (tmp_path / "a").mkdir()
+    (tmp_path / "a" / "state.json").write_text(json.dumps({"state": "running", "repo_url": "https://github.com/acme/app"}))
+    (tmp_path / "b").mkdir()
+    (tmp_path / "b" / "state.json").write_text(json.dumps({"state": "succeeded", "repo_url": "https://github.com/acme/other"}))
+    assert gi._busy("acme/app") and gi._busy("https://github.com/acme/app.git")
+    assert not gi._busy("acme/other") and not gi._busy("acme/third")

@@ -11,6 +11,7 @@ import json
 import re
 import shutil
 import sys
+import time
 import traceback
 from datetime import datetime
 from pathlib import Path
@@ -692,6 +693,15 @@ def main(argv: list[str] | None = None) -> int:
         # Neutral folder name: models "fix" unusual repo names in absolute paths and then miss every file.
         import hashlib
         dest = workdir / hashlib.sha1(repo_url.encode()).hexdigest()[:8] / "app"
+        # One clone, one run at a time: a second request for the same repo queues until the first one finishes,
+        # then starts from the updated main (which already holds the first run's pushed work).
+        from .github_issues import _busy
+        waited = 0
+        while _busy(args.github):
+            if waited % 300 == 0:
+                print(f"another run on {args.github} is in progress; queued (waited {waited}s)", flush=True)
+            time.sleep(15)
+            waited += 15
         print(f"cloning {repo_url} ({target_branch}) into {dest}", flush=True)
         gitops.clone_or_update(repo_url, dest, target_branch, gitops.github_token())
         args.repo = dest
