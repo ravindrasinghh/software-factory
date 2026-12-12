@@ -65,6 +65,12 @@ Roles and permissions: [docs/AGENTS.md](docs/AGENTS.md) · design decisions: [do
 
 `make help` lists every command; `make test` runs the factory's own test suite.
 
+## Contributing with Claude Code
+
+[CLAUDE.md](CLAUDE.md) holds the standards for changing the factory itself (architecture rules, tests, commits,
+security). `.claude/` adds a guard hook that blocks edits to `.env*` and `runs/`, force pushes and `--no-verify`
+commits, plus two skills: `/verify` (offline tests, UI typecheck and build) and `/add-adr` (record a design decision).
+
 ## License
 
 [MIT](LICENSE)
