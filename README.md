@@ -1,11 +1,25 @@
-# Software Factory
+# Bedrock Factory
 
-An autonomous team of six AI agents that takes a feature request (or a Jira ticket) on an unfamiliar codebase
-and plans, tests, codes, reviews, documents, smoke-tests and commits it, with no human touching the code.
-The agents run on [opencode](https://opencode.ai) with open models. A deterministic Python pipeline owns the
-order of work and every pass/fail decision; a React control room shows it live.
+An autonomous software factory: give it a **GitHub repository and a prompt**, and a team of six AI agents plans,
+writes tests first, codes, reviews, documents and smoke-tests the change, then **commits and pushes to `main` under its
+own git name**, with no human touching the code. The agents run on [opencode](https://opencode.ai) with open-weight
+models through any OpenAI-compatible endpoint. A deterministic Python pipeline owns the order of work and every
+pass/fail decision; a live control room shows each step, and progress is reported to a live status screen.
 
-![Agent flow: Explorer → Planner → Test-writer → Coder ⇄ Quality gate → Reviewer → Docs → Smoke test → Publish](docs/images/agent-flow.png)
+![Bedrock Factory control room: a run built end to end, 49 → 64 tests, review approved, Definition of Done 10/10, tracked on a GitHub issue and a Jira ticket](docs/images/control-room.png)
+
+## What it does
+
+| | |
+|---|---|
+| **Works with GitHub on its own** | clones a private repo (token from `.env`, never in a URL), works on `main`, pushes after every green step with its own git identity, never force-pushes |
+| **Reads the problem, picks up new stories** | a prompt or problem file starts a run; `make issues` watches the repo and builds every new GitHub issue as its own run |
+| **Tracks its work** | can open a GitHub issue and a Jira ticket for a run, comments on every stage, closes the issue and moves the ticket to Done |
+| **Tests first, checks itself** | failing tests before code (then locked), a quality gate that runs the project's own install, type check, tests, build and lint, an independent reviewer agent, and a smoke test that boots the app |
+| **Leaves a trail** | `FACTORY.md` (how it worked, how it tested, decisions and why, where it got stuck) and `factory-logs/` (every prompt and transcript, credentials redacted) are committed to the repo |
+| **Reports live** | pipeline, a heartbeat every 60 s and `done` to the event's status screen; never crashes on a failed report |
+| **Follows the house UI library** | after install it finds the component library's packaged agent rules and hands them to every agent |
+| **Runs on open models** | one-line switch to any OpenAI-compatible URL and key, with fallback models when one hits a rate limit |
 
 ## Quick start
 
@@ -36,25 +50,32 @@ make web
 
 This builds the React UI and starts the API. Open **http://localhost:8600**.
 
-- **+ New run**: give the path to a local git repo and either a feature request or a Jira ticket key, then **Run factory**.
+- **+ New run**: paste the GitHub repository (`https://github.com/owner/repo.git` or `owner/repo`) and the prompt;
+  optionally open a tracking GitHub issue and Jira ticket. The token is read from `.env`, never typed in the form.
 - The left sidebar lists runs; on a fresh clone it is empty until the first run starts.
-- Each run shows, live: the 9-step pipeline, KPIs (tests vs baseline, red → green, fix attempts, review verdict,
+- Each run shows, live: a factory progress tile (stage x/N, what it is doing now, tests, tokens, cost, human
+  touches, elapsed), the 9-step pipeline, KPIs (tests vs baseline, red → green, fix attempts, review verdict,
   tokens, cost), the agent flow with team roles, an agent timeline, test-gate results, the Definition of Done,
   the smoke test and an activity feed.
 - Tabs: Plan, Tests, Review, Diff, Docs, Report, Status reports, Transcripts (every prompt and tool call), All runs.
+- The agent flow (one box per role, with its team role above it):
+
+  ![Agent flow](docs/images/agent-flow.png)
 - Light and dark theme (moon/sun button). Stop with `Ctrl+C`.
 
 ### 4. Run it on a codebase
 
-The target must be a git repo with a clean working tree. The factory creates a `factory/<feature>` branch there
-and never pushes.
+With `make github` the factory clones the repo into `~/factory-work/<id>/app`, works on `main` and pushes after
+every green step. With a local path it creates a `factory/<feature>` branch and never pushes.
 
 ```bash
-# from the command line
+# a GitHub repository (private works): clone, build, push to main
+make github REPO=owner/repo FEATURE_FILE=problem.md
+# build every new GitHub issue in that repo as its own run (start it next to the main run)
+make issues REPO=owner/repo
+# a local repository: works on a factory/<feature> branch, no push
 make factory REPO=/path/to/repo FEATURE="Add a validator isCron(str) that checks a 5-field cron expression"
-make factory REPO=/path/to/repo FEATURE_FILE=feature.md
-
-# from a Jira ticket (see "Jira tickets" below)
+# from a Jira ticket
 make jira-run REPO=/path/to/repo TICKET=KAN-4
 ```
 
