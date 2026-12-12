@@ -10,6 +10,14 @@ const BASE_Y = TOP + PLOT_H;
 
 const fails = (g: GateResult) => g.failed + g.errors;
 
+/** The red gate runs the new tests before any code exists: failing there is the expected, good outcome. */
+const isRed = (g: GateResult) => g.label === "red";
+const ok = (g: GateResult) => (isRed(g) ? !g.passed_gate : g.passed_gate);
+function word(g: GateResult, pass: string, fail: string): string {
+  if (isRed(g)) return g.passed_gate ? "✕ Not red (tests pass without code)" : "✓ Red as expected";
+  return g.passed_gate ? `✓ ${pass}` : `✕ ${fail}`;
+}
+
 export function GateChart({ gates }: { gates: GateResult[] }) {
   const [view, setView] = useState<"chart" | "table">("chart");
   const wrap = useRef<HTMLDivElement>(null);
@@ -31,7 +39,7 @@ export function GateChart({ gates }: { gates: GateResult[] }) {
       content: (
         <div className="num space-y-0.5">
           <div className="font-sans font-semibold">{g.label} <span className="font-normal text-dim">at {fmtClock(g.ts)}</span></div>
-          <div className={g.passed_gate ? "text-good" : "text-bad"}>{g.passed_gate ? "✓ Gate passed" : "✕ Gate failed"} (exit {g.exit_code})</div>
+          <div className={ok(g) ? "text-good" : "text-bad"}>{word(g, "Gate passed", "Gate failed")} (exit {g.exit_code})</div>
           <div>passing {g.passed}</div>
           <div>failing {g.failed} + errors {g.errors} = {fails(g)}</div>
           <div>lint {g.lint_ok == null ? "n/a" : g.lint_ok ? "✓ ok" : "✕ failed"}</div>
@@ -73,8 +81,8 @@ export function GateChart({ gates }: { gates: GateResult[] }) {
                     {f ? `${f} ✕` : "0 ✓"}
                   </text>
                   <text x={cxm} y={BASE_Y + 20} textAnchor="middle" fontSize="12.5" fontWeight={600} fill="var(--f-ink)">{g.label}</text>
-                  <text x={cxm} y={BASE_Y + 38} textAnchor="middle" fontSize="11.5" fill={g.passed_gate ? "var(--f-good)" : "var(--f-bad)"}>
-                    {g.passed_gate ? "✓ PASS" : "✕ FAIL"}
+                  <text x={cxm} y={BASE_Y + 38} textAnchor="middle" fontSize="11.5" fill={ok(g) ? "var(--f-good)" : "var(--f-bad)"}>
+                    {word(g, "PASS", "FAIL")}
                   </text>
                   <text x={cxm} y={BASE_Y + 56} textAnchor="middle" fontSize="11.5" fill="var(--f-dim)" fontFamily="JetBrains Mono, monospace">
                     {g.passed} passing
@@ -106,7 +114,7 @@ export function GateChart({ gates }: { gates: GateResult[] }) {
                 <tr key={i} className="border-b border-line/50 last:border-0">
                   <td className="py-2 pr-4 font-sans font-medium">{g.label}</td>
                   <td className="py-2 pr-4 text-dim">{fmtClock(g.ts)}</td>
-                  <td className={`py-2 pr-4 font-sans ${g.passed_gate ? "text-good" : "text-bad"}`}>{g.passed_gate ? "✓ Pass" : "✕ Fail"}</td>
+                  <td className={`py-2 pr-4 font-sans ${ok(g) ? "text-good" : "text-bad"}`}>{word(g, "Pass", "Fail")}</td>
                   <td className="py-2 pr-4 text-right">{g.passed}</td>
                   <td className="py-2 pr-4 text-right">{g.failed}</td>
                   <td className="py-2 pr-4 text-right">{g.errors}</td>
