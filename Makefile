@@ -6,7 +6,7 @@ FEATURE ?=
 FEATURE_FILE ?=
 RUN ?= latest
 
-.PHONY: help setup factory resume ui api web status check test jira-list jira-run jira-watch
+.PHONY: help setup factory github resume ui api web status check test jira-list jira-run jira-watch
 
 help:
 	@echo "make setup                                   install Python deps (uv)"
@@ -19,6 +19,7 @@ help:
 	@echo "make web                                     build the React UI and serve it + API on http://localhost:8600"
 	@echo "make status                                  print latest STATUS.md"
 	@echo "make test                                    run the factory's own tests"
+	@echo "make github REPO=owner/repo FEATURE_FILE=problem.md   clone a (private) repo, build, push to main"
 	@echo "make jira-list                               Jira tickets ready for the factory (label: factory)"
 	@echo "make jira-run REPO=path TICKET=KAN-7         build one Jira ticket"
 	@echo "make jira-watch REPO=path                    poll Jira and build ready tickets one by one"
@@ -63,3 +64,10 @@ jira-run:
 
 jira-watch:
 	caffeinate -i uv run python -m orchestrator.tickets watch --repo $(REPO)
+
+github:
+	@if [ -n "$(FEATURE_FILE)" ]; then \
+		caffeinate -i uv run python -m orchestrator.factory --github "$(REPO)" --feature-file "$(FEATURE_FILE)"; \
+	else \
+		caffeinate -i uv run python -m orchestrator.factory --github "$(REPO)" --feature "$(FEATURE)"; \
+	fi
