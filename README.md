@@ -5,7 +5,7 @@ smoke-test the change, then **commit and push to `main` under the factory's own 
 Runs on open-weight models through any OpenAI-compatible endpoint; a deterministic pipeline makes every pass/fail
 decision; progress is reported live.
 
-![Bedrock Factory control room](docs/images/control-room.png)
+![Bedrock Factory control room](docs/images/bedrock-factory-control-room.png)
 
 ## Highlights
 
