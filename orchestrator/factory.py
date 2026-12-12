@@ -669,7 +669,9 @@ def main(argv: list[str] | None = None) -> int:
         target_branch = os.environ.get("FACTORY_TARGET_BRANCH", "").strip() or "main"
         repo_url = gitops.github_url(args.github)
         workdir = Path(os.environ.get("FACTORY_WORKDIR", "").strip() or Path.home() / "factory-work").expanduser()
-        dest = workdir / repo_url.rstrip("/").removesuffix(".git").split("/")[-1]
+        # Neutral folder name: models "fix" unusual repo names in absolute paths and then miss every file.
+        import hashlib
+        dest = workdir / hashlib.sha1(repo_url.encode()).hexdigest()[:8] / "app"
         print(f"cloning {repo_url} ({target_branch}) into {dest}", flush=True)
         gitops.clone_or_update(repo_url, dest, target_branch, gitops.github_token())
         args.repo = dest

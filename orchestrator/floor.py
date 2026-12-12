@@ -43,7 +43,8 @@ class FactoryFloor:
             event = {k: v for k, v in event.items() if k in ("type", "stage", "status", "now", "message")}
             data = json.dumps(event, default=str).encode()
         req = urllib.request.Request(self.url, data=data, method="POST", headers={
-            "Authorization": f"Bearer {self.token}", "Content-Type": "application/json"})
+            "Authorization": f"Bearer {self.token}", "Content-Type": "application/json",
+            "Accept": "application/json", "User-Agent": "software-factory/1.0 (+factory-floor reporter)"})
         try:
             with self._lock, urllib.request.urlopen(req, timeout=self.timeout) as resp:
                 ok = 200 <= resp.status < 300
