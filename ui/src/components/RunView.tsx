@@ -73,7 +73,7 @@ export function RunView({ runId, runs, onSelect, onRunState }: Props) {
     <div className="space-y-5">
       <FloorStrip run={run} />
       <FeatureCard run={run} />
-      <Stepper stages={run.stages} now={now} />
+      <Stepper stages={run.stages} now={now} runState={run.state} />
       <Kpis run={run} now={now} />
 
       <Section title="Agent flow" right={<span className="text-xs text-dim">Explorer → Planner → Test-writer → Coder ⇄ Gate → Reviewer → Docs → Smoke test → Publish</span>}>

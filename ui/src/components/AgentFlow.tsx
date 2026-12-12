@@ -118,6 +118,7 @@ function nodeStats(n: NodeDef, run: RunDetail, agents: Map<string, AgentStat>): 
 
 export function AgentFlow({ run, arbitrated }: { run: RunDetail; arbitrated: boolean }) {
   const reduced = usePrefersReducedMotion();
+  const live = run.state === "running";
   const states = computeStates(run);
   const agents = new Map(run.agents.map((a) => [a.agent, a]));
   const verify = run.stages.find((s) => s.key === "verify");
@@ -155,6 +156,19 @@ export function AgentFlow({ run, arbitrated }: { run: RunDetail; arbitrated: boo
             <stop offset="1" stopColor="var(--f-node-bot)" />
           </linearGradient>
         </defs>
+
+        {/* Conveyor belt under the stations: it runs while the factory is working */}
+        <g aria-hidden>
+          <rect x={6} y={BOTTOM + 8} width={VB_W - 12} height={12} rx={6} fill="#2B2D31" />
+          <line x1={14} x2={VB_W - 14} y1={BOTTOM + 14} y2={BOTTOM + 14} stroke="#F2B705" strokeWidth={2}
+            strokeDasharray="14 10" className={live && !reduced ? "belt-move" : undefined} />
+          {[10, VB_W - 10].map((x) => (
+            <g key={x} className={live && !reduced ? "gear-spin" : undefined}>
+              <circle cx={x} cy={BOTTOM + 14} r={7} fill="#F2B705" stroke="#16181D" strokeWidth={1.5} />
+              <line x1={x - 4.5} x2={x + 4.5} y1={BOTTOM + 14} y2={BOTTOM + 14} stroke="#16181D" strokeWidth={1.5} />
+            </g>
+          ))}
+        </g>
 
         {EDGES.map((e) => {
           const col = edgeColor(e);
@@ -209,6 +223,26 @@ export function AgentFlow({ run, arbitrated }: { run: RunDetail; arbitrated: boo
               </text>
               <text x={n.x + 12} y={TOP + 68} fontSize="11" fill="var(--f-dim)" fontFamily="JetBrains Mono, monospace">{l1}</text>
               <text x={n.x + 12} y={TOP + 85} fontSize="11" fill="var(--f-dim)" fontFamily="JetBrains Mono, monospace">{l2}</text>
+              {st === "running" && !reduced && (
+                <g aria-hidden>
+                  <g className="gear-spin">
+                    <circle cx={n.x + W - 16} cy={TOP + 44} r={6} fill="none" stroke="var(--f-brand)" strokeWidth={2} />
+                    {[0, 60, 120, 180, 240, 300].map((a) => (
+                      <rect key={a} x={n.x + W - 17} y={TOP + 35.5} width={2} height={3} rx={0.6} fill="var(--f-brand)"
+                        transform={`rotate(${a} ${n.x + W - 16} ${TOP + 44})`} />
+                    ))}
+                  </g>
+                  <line x1={n.x + 12} x2={n.x + W - 12} y1={TOP + H - 7} y2={TOP + H - 7} stroke="var(--f-brand)" strokeWidth={3}
+                    strokeLinecap="round" strokeDasharray="6 6" className="belt-move" />
+                </g>
+              )}
+              {st === "done" && (
+                <g className="stamp-pop" aria-hidden>
+                  <circle cx={n.x + W - 15} cy={TOP + 44} r={7.5} fill="var(--f-good)" opacity={0.14} />
+                  <path d={`M ${n.x + W - 19} ${TOP + 44} l 3 3 l 5.5 -6`} fill="none" stroke="var(--f-good)" strokeWidth={2}
+                    strokeLinecap="round" strokeLinejoin="round" />
+                </g>
+              )}
               <title>{`${n.label}: ${word}${l1 ? ` — ${l1}` : ""}${l2 ? `, ${l2}` : ""}`}</title>
             </g>
           );
