@@ -113,7 +113,7 @@ function nodeStats(n: NodeDef, run: RunDetail, agents: Map<string, AgentStat>): 
     if (!last) return ["no runs yet", ""];
     return [`${g.length} gate run${g.length === 1 ? "" : "s"}`, `${last.passed_gate ? "PASS" : "FAIL"} · ${last.passed}✓ ${last.failed + last.errors}✕`];
   }
-  return [`${run.commits.length} commit${run.commits.length === 1 ? "" : "s"}`, run.branch ? "not pushed" : ""];
+  return [`${run.commits.length} commit${run.commits.length === 1 ? "" : "s"}`, run.pushed_to ? `pushed to ${run.pushed_to}` : run.branch ? "not pushed" : ""];
 }
 
 export function AgentFlow({ run, arbitrated }: { run: RunDetail; arbitrated: boolean }) {

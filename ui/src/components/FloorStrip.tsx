@@ -37,14 +37,14 @@ export function FloorStrip({ run }: { run: RunDetail }) {
   const passed = gate?.passed ?? null;
   const failed = gate ? (gate.failed ?? 0) + (gate.errors ?? 0) : null;
   const lastSummary = [...run.stages].reverse().find((s) => s.summary)?.summary ?? "";
-  const nowText = run.now || (run.state === "running" ? "Starting…" : lastSummary || "Finished");
+  const nowText = run.state === "running" ? run.now || "Starting…" : lastSummary || run.now || "Finished";
   return (
     <section className="card overflow-hidden" aria-label="Run summary">
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3 px-5 py-4">
         <div className="min-w-[220px] flex-1">
           <div className="flex items-center gap-2">
             <span className="h-2.5 w-2.5 rounded-sm bg-brand" aria-hidden />
-            <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-ink">Factory floor</span>
+            <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-ink">Factory progress</span>
             <span className={`rounded-md border px-2 py-0.5 text-[10.5px] font-bold tracking-wider ${st.cls}`}>{st.word}</span>
           </div>
           <div className="mt-2 flex items-baseline gap-2">

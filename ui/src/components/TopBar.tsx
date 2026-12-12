@@ -24,8 +24,8 @@ export function TopBar({ run, onNewRun, onToggleSidebar }: { run: RunSummary | u
           <Menu />
         </Button>
         <div className="min-w-0">
-          <div className="truncate text-lg font-bold tracking-tight">
-            <span aria-hidden>🏭 </span>Software <span className="text-brand">Factory</span>
+          <div className="font-heading truncate text-xl font-extrabold tracking-tight">
+            Bedrock <span className="text-brand">Factory</span>
           </div>
           <div className="hidden truncate text-xs text-dim sm:block">Autonomous agents · deterministic pipeline · open models</div>
         </div>
