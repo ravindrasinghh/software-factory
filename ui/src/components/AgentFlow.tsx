@@ -159,13 +159,13 @@ export function AgentFlow({ run, arbitrated }: { run: RunDetail; arbitrated: boo
 
         {/* Conveyor belt under the stations: it runs while the factory is working */}
         <g aria-hidden>
-          <rect x={6} y={BOTTOM + 10} width={VB_W - 12} height={8} rx={4} fill="var(--f-panel-2)" stroke="var(--f-line)" />
-          <line x1={12} x2={VB_W - 12} y1={BOTTOM + 14} y2={BOTTOM + 14} stroke="var(--f-edge)" strokeWidth={2}
-            strokeDasharray="8 4" opacity={0.55} className={live && !reduced ? "belt-move" : undefined} />
+          <rect x={6} y={BOTTOM + 8} width={VB_W - 12} height={12} rx={6} fill="#2B2D31" />
+          <line x1={14} x2={VB_W - 14} y1={BOTTOM + 14} y2={BOTTOM + 14} stroke="#F2B705" strokeWidth={2}
+            strokeDasharray="14 10" className={live && !reduced ? "belt-move" : undefined} />
           {[10, VB_W - 10].map((x) => (
             <g key={x} className={live && !reduced ? "gear-spin" : undefined}>
-              <circle cx={x} cy={BOTTOM + 14} r={6} fill="var(--f-panel)" stroke="var(--f-edge)" strokeWidth={1.5} />
-              <line x1={x - 4} x2={x + 4} y1={BOTTOM + 14} y2={BOTTOM + 14} stroke="var(--f-edge)" strokeWidth={1.5} />
+              <circle cx={x} cy={BOTTOM + 14} r={7} fill="#F2B705" stroke="#16181D" strokeWidth={1.5} />
+              <line x1={x - 4.5} x2={x + 4.5} y1={BOTTOM + 14} y2={BOTTOM + 14} stroke="#16181D" strokeWidth={1.5} />
             </g>
           ))}
         </g>

@@ -17,7 +17,7 @@ export function TopBar({ run, onNewRun, onToggleSidebar }: { run: RunSummary | u
   const [theme, toggleTheme] = useTheme();
   return (
     <header
-      className="fixed inset-x-0 top-0 z-30 flex items-center justify-between gap-4 border-b border-line bg-bg/85 px-4 backdrop-blur-md sm:px-6"
+      className="fixed inset-x-0 top-0 z-30 flex items-center justify-between gap-4 bg-bg/90 px-4 backdrop-blur-md sm:px-6"
       style={{ height: "var(--topbar-h)" }}
     >
       <div className="flex min-w-0 items-center gap-3">
@@ -56,6 +56,7 @@ export function TopBar({ run, onNewRun, onToggleSidebar }: { run: RunSummary | u
           New run
         </Button>
       </div>
+      <div aria-hidden className={`hazard absolute inset-x-0 bottom-0 h-[5px] ${run?.state === "running" ? "moving" : ""}`} />
     </header>
   );
 }
