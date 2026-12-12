@@ -1,0 +1,19 @@
+# secrets
+.env
+.env.*
+!.env.example
+
+# run output
+runs/
+runs-*.log
+*.log
+
+# python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+
+# os
+.DS_Store
