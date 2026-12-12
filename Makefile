@@ -74,4 +74,4 @@ github:
 	fi
 
 issues:
-	caffeinate -i uv run python -m orchestrator.github_issues watch --github "$(REPO)"
+	caffeinate -i uv run python -m orchestrator.github_issues watch --github "$(REPO)" --since-now
