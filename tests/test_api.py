@@ -80,7 +80,10 @@ def env(tmp_path, monkeypatch):
     _write_run(runs, "run-1", repo)
     done = _write_run(runs, "run-done", repo, state="succeeded", events=EVENTS[:3])
     os.utime(done / "state.json", (1, 1))  # oldest
-    (runs / "latest").symlink_to("run-1")
+    try:
+        (runs / "latest").symlink_to("run-1")
+    except OSError:  # Windows without symlink rights: the "symlinks are ignored" case is simply not set up
+        pass
     (runs / "no-state").mkdir()
     monkeypatch.setenv("FACTORY_RUNS_DIR", str(runs))
     return {"runs": runs, "repo": repo, "client": TestClient(api.create_app(tmp_path / "nodist"))}
