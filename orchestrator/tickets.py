@@ -14,6 +14,7 @@ from __future__ import annotations
 import argparse
 import base64
 import json
+import re
 import os
 import sys
 import time
@@ -232,6 +233,7 @@ def ticket_title(feature: str) -> str:
     """A tracker title from a free-text prompt: its first meaningful line, trimmed."""
     for line in feature.strip().splitlines():
         line = line.strip().lstrip("#-*• ").strip()
+        line = re.sub(r"^(summary|title|feature|story|task)\s*:\s*", "", line, flags=re.I).strip()
         if line:
             return (line[:77] + "…") if len(line) > 80 else line
     return "Factory run"
