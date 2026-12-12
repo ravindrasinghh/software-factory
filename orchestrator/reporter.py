@@ -100,6 +100,9 @@ class Run:
         if now_text:
             self.state["now"] = now_text[:200]
             self.state["agent_running"] = kind in ("agent_start", "tool")
+            if time.time() - getattr(self, "_now_saved", 0) > 5:  # let the UI (another process) see it, cheaply
+                self._now_saved = time.time()
+                self.save()
         print(f"[{record['ts'][11:]}] {kind:<14} {who:<12} {str(msg)[:140]}", flush=True)
 
     # ---------- stage bookkeeping ----------
